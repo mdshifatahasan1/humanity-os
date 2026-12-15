@@ -1,0 +1,11 @@
+
+Welcome to GhostBSD!
+
+GhostBSD Home:          https://www.ghostbsd.org/
+GhostBSD Documentation: https://ghostbsd-documentation-portal.readthedocs.io/
+GhostBSD Forums:        https://forums.ghostbsd.org/
+GhostBSD Development:   https://github.com/orgs/ghostbsd/projects/4
+Security Advisories:    https://www.freebsd.org/security/advisories/
+
+Show information about GhostBSD: ghostbsd-version -fkov
+Please include that output and any error messages when posting questions.
