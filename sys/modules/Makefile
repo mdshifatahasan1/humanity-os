@@ -46,6 +46,9 @@ SUBDIR=	\
 	${_asmc} \
 	ata \
 	${_aq} \
+	${_ath10k} \
+	${_ath11k} \
+	${_ath12k} \
 	ath \
 	ath_dfs \
 	ath_hal \
@@ -201,6 +204,7 @@ SUBDIR=	\
 	${_iwi} \
 	${_iwifw} \
 	${_iwlwifi} \
+	${_mt76} \
 	${_iwm} \
 	${_iwn} \
 	${_iwnfw} \
@@ -557,6 +561,14 @@ SUBDIR+=	linux_common
     ${MACHINE_CPUARCH} == "i386" || ${MACHINE_CPUARCH} == "riscv"
 _iwlwifi=	iwlwifi
 _rtw88=		rtw88
+# Humanity OS: also build the remaining LinuxKPI (Linux-derived) wireless
+# drivers: Qualcomm Atheros ath10k/ath11k/ath12k and MediaTek mt76.
+.if ${MACHINE_CPUARCH} == "amd64" || ${MACHINE_CPUARCH} == "aarch64"
+_ath10k=	ath10k
+_ath11k=	ath11k
+_ath12k=	ath12k
+_mt76=		mt76
+.endif
 # rtw89 currently cannot be compiled without ACPI (seems also broken in Linux).
 .if ${KERN_OPTS:MDEV_ACPI}
 _rtw89=		rtw89

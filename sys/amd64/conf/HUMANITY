@@ -1,0 +1,23 @@
+#
+# HUMANITY -- Humanity OS kernel configuration for amd64.
+#
+# Based on GhostBSD/FreeBSD GENERIC, which already contains:
+#  - options COMPAT_LINUXKPI: the Linux kernel API layer used by the
+#    Linux-derived drivers -- GPU (drm-kmod: i915/amdgpu/radeon) and WiFi
+#    (iwlwifi, rtw88, rtw89, ath10k/11k/12k, mt76), built as modules;
+#  - PREEMPTION, vt/efifb consoles, HDA sound.
+# Linux binary compatibility (linux/linux64) is loaded as modules from
+# rc.conf.
+#
+# Build:  make buildkernel KERNCONF=HUMANITY
+#
+
+include 	GENERIC
+
+ident		HUMANITY
+
+# USB audio devices (headsets, DACs) without loading a module.
+device		snd_uaudio
+
+# Character devices in userspace: needed by webcamd (webcams, DVB, input).
+device		cuse
