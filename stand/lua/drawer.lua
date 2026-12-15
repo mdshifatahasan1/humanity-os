@@ -474,6 +474,15 @@ ghostbsd_brand = {
 	"  \\____|_| |_|\\___/|___/\\__||____/|_____/|_____/ "
 	}
 
+humanity_brand = {
+	"  _   _                             _ _        ",
+	" | | | |_   _ _ __ ___   __ _ _ __ (_) |_ _   _",
+	" | |_| | | | | '_ ` _ \\ / _` | '_ \\| | __| | | ",
+	" |  _  | |_| | | | | | | (_| | | | | | |_| |_| ",
+	" |_| |_|\\__,_|_| |_| |_|\\__,_|_| |_|_|\\__|\\__, ",
+	"                                          |___/"
+	}
+
 none = {""}
 
 menu_name_handlers = {
@@ -519,6 +528,10 @@ branddefs = {
 	["ghostbsd"] = {
 		graphic = ghostbsd_brand,
 		image = "/boot/images/ghostbsd-brand.png",
+	},
+	["humanity"] = {
+		graphic = humanity_brand,
+		image = "/boot/images/humanity-brand.png",
 	},
 	["none"] = {
 		ascii = { image = none },

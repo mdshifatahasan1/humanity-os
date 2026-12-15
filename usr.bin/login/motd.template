@@ -1,11 +1,12 @@
 
-Welcome to GhostBSD!
+Welcome to Humanity OS!
 
-GhostBSD Home:          https://www.ghostbsd.org/
+Humanity OS is an open source operating system built on the BSD kernel,
+based on GhostBSD and FreeBSD, with the KDE Plasma desktop.
+
+Packages:               pkg (GhostBSD repositories)
 GhostBSD Documentation: https://ghostbsd-documentation-portal.readthedocs.io/
-GhostBSD Forums:        https://forums.ghostbsd.org/
-GhostBSD Development:   https://github.com/orgs/ghostbsd/projects/4
 Security Advisories:    https://www.freebsd.org/security/advisories/
 
-Show information about GhostBSD: ghostbsd-version -fkov
+Show version information: ghostbsd-version -fkov
 Please include that output and any error messages when posting questions.

@@ -46,7 +46,7 @@ motd_start()
 
 	T=`mktemp -t motd`
 	version=`ghostbsd-version`
-	echo "GhostBSD $version GENERIC" > ${T}
+	echo "Humanity OS ${humanity_version:-1.0} (GhostBSD $version) $(uname -i)" > ${T}
 	cat "${TEMPLATE}" >> ${T}
 
 	install -C -o root -g wheel -m "${PERMS}" "$T" "${TARGET}"

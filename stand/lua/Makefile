@@ -25,6 +25,7 @@ FILES=	cli.lua \
 	gfx-beastiebw.lua \
 	gfx-fbsdbw.lua \
 	gfx-glogo.lua \
+	gfx-hlogo.lua \
 	gfx-install.lua \
 	gfx-orb.lua \
 	gfx-orbbw.lua \
