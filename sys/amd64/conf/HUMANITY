@@ -4,7 +4,7 @@
 # Based on GhostBSD/FreeBSD GENERIC, which already contains:
 #  - options COMPAT_LINUXKPI: the Linux kernel API layer used by the
 #    Linux-derived drivers -- GPU (drm-kmod: i915/amdgpu/radeon) and WiFi
-#    (iwlwifi, rtw88, rtw89, ath10k/11k/12k, mt76), built as modules;
+#    (iwlwifi, rtw88, rtw89, ath10k, mt76), built as modules;
 #  - PREEMPTION, vt/efifb consoles, HDA sound.
 # Linux binary compatibility (linux/linux64) is loaded as modules from
 # rc.conf.

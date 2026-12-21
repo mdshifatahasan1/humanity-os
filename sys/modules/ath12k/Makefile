@@ -23,7 +23,7 @@ SRCS+=	dp_htt.c dp_peer.c
 
 SRCS+=	wifi7/ce.c wifi7/core.c
 SRCS+=	wifi7/dp.c wifi7/dp_mon.c wifi7/dp_rx.c wifi7/dp_tx.c
-SRCS+=	wifif/hal.c wifi7/hal_tx.c wifi7/hal_rx.c
+SRCS+=	wifi7/hal.c wifi7/hal_tx.c wifi7/hal_rx.c
 SRCS+=	wifi7/hal_qcc2072.c wifi7/hal_qcn9274.c wifi7/hal_wcn7850.c
 SRCS+=	wifi7/hw.c wifi7/wmi.c
 
