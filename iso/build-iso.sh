@@ -180,6 +180,11 @@ pack_conf() {
 	EOF
 	# The overlay's rc.conf says "humanity"; the live medium is "humanity-live".
 	sysrc -R "$ROOTFS" hostname="humanity-live" >/dev/null
+	# Without a ~/.zshrc, zsh asks the live user setup questions in every
+	# new terminal.
+	ent=$(pw -R "$ROOTFS" usershow $LIVEUSER)
+	zrc=$ROOTFS$(echo "$ent" | cut -d: -f9)/.zshrc
+	[ -f "$zrc" ] || { echo "# Humanity OS live user" > "$zrc"; chown "$(echo "$ent" | cut -d: -f3,4)" "$zrc"; }
 	rm -rf conf/base && mkdir -p conf/base
 	for d in etc var root home; do
 		mkdir -p conf/base/$d

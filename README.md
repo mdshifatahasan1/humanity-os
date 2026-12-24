@@ -13,7 +13,17 @@ Humanity OS একটা open source অপারেটিং সিস্টে
 
 > **কেন Linux-এর পুরো driver সরাসরি নেওয়া হয়নি:** Linux driver লেখা হয় Linux kernel-এর নিজস্ব API দিয়ে, আর সেগুলো GPLv2 লাইসেন্সের। BSD kernel-এ এগুলো চালানোর একমাত্র কার্যকর উপায় হলো LinuxKPI। FreeBSD আর GhostBSD-ও এভাবেই করে। `tools/linux-driver-sync.sh` দিয়ে নতুন Linux release থেকে driver এনে মেলানো যায়।
 
+## Screenshot (QEMU)
+
+| Boot menu | Xfce desktop (GPU ছাড়া) | সিস্টেমের তথ্য |
+|---|---|---|
+| ![boot menu](docs/screenshots/boot-menu.png) | ![Xfce desktop](docs/screenshots/xfce-desktop.png) | ![system info](docs/screenshots/system-info.png) |
+
+QEMU-তে Intel/AMD GPU থাকে না, তাই এখানে KDE Plasma-র ছবি নেই (নিচে "জানা সীমাবদ্ধতা" দেখুন)।
+
 ## ISO ডাউনলোড
+
+[Releases](https://github.com/mdshifatahasan1/humanity-os/releases) পাতা থেকে।
 
 ISO-টা প্রায় ৭ GB। GitHub Release-এ একটা ফাইল ২ GB-র বেশি হতে পারে না, তাই ISO কয়েকটা টুকরোয় দেওয়া আছে (`HumanityOS-1.0-amd64.iso.part-aa`, `-ab`, …)। সবগুলো টুকরো এক ফোল্ডারে নামিয়ে জোড়া লাগান, তারপর checksum মিলিয়ে নিন।
 
@@ -49,10 +59,10 @@ Live সিস্টেমে `humanity` user (password নেই) নিজে 
 |---|---|
 | Kernel (`HUMANITY`) clang 20 দিয়ে build | ✅ ০ error, ৮৬৮টা module |
 | Base system (buildworld) | ✅ |
-| ১,২৮০টার মতো প্যাকেজ ইনস্টল | ✅ কোনোটা বাদ পড়েনি |
-| QEMU-তে UEFI বুট, live layout (`/etc`, `/var`, `/home` memory-তে, compress করা `/usr/local`) | ✅ |
-| SDDM login পর্দা | ✅ |
-| GPU ছাড়া মেশিনে Xfce desktop | QEMU-তে পরীক্ষা চলছে |
+| ১,২৭৮টা প্যাকেজ ইনস্টল | ✅ কোনোটা বাদ পড়েনি |
+| QEMU-তে UEFI আর BIOS বুট, "Welcome to Humanity OS" boot menu | ✅ |
+| Live layout (`/etc`, `/var`, `/home` memory-তে, compress করা `/usr/local` টুকরো জুড়ে mount) | ✅ |
+| GPU ছাড়া মেশিনে SDDM থেকে নিজে থেকে Xfce desktop-এ লগইন | ✅ (UEFI-তে `scfb`, BIOS-এ `vesa`) |
 | আসল Intel/AMD GPU-তে KDE Plasma (Wayland) | ⬜ আসল হার্ডওয়্যারে এখনো পরীক্ষা হয়নি |
 | WiFi driver আসল হার্ডওয়্যারে | ⬜ শুধু compile হয়েছে |
 | Install Station দিয়ে ডিস্কে ইনস্টল | ⬜ পরীক্ষা হয়নি |
