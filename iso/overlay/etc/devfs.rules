@@ -1,0 +1,19 @@
+# Humanity OS -- device permissions for desktop users
+# (rc.conf: devfs_system_ruleset="devfsrules_common").
+[devfsrules_common=7]
+add path 'ada[0-9]*'	mode 0660 group operator
+add path 'da[0-9]*'	mode 0660 group operator
+add path 'cd[0-9]*'	mode 0660 group operator
+add path 'mmcsd[0-9]*'	mode 0660 group operator
+add path 'nvd[0-9]*'	mode 0660 group operator
+add path 'pass[0-9]*'	mode 0660 group operator
+add path 'xpt[0-9]*'	mode 0660 group operator
+add path 'ugen[0-9]*'	mode 0660 group operator
+add path 'usb/*'	mode 0660 group operator
+add path 'usbctl'	mode 0660 group operator
+add path 'fuse'		mode 0666
+add path 'video*'	mode 0660 group video
+add path 'cuse'		mode 0660 group video
+add path 'dri/*'	mode 0666 group video
+add path 'drm/*'	mode 0666 group video
+add path 'input/*'	mode 0660 group video

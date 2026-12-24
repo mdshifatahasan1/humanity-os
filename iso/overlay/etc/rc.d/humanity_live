@@ -1,0 +1,53 @@
+#!/bin/sh
+#
+# PROVIDE: humanity_live
+# REQUIRE: root
+# BEFORE: mountcritlocal
+#
+# Live medium only: mount the compressed /usr/local image. It has to happen
+# before FILESYSTEMS, because rc(8) then looks for scripts in /usr/local.
+# Does nothing on an installed system (no image file there).
+#
+# ISO9660 cannot hold a file over 4 GB, so the image is stored as 2 GB
+# parts (usr-local.uzip.part.aa, .ab, ...); gconcat joins them back into
+# one device and geom_uzip decompresses that.
+
+. /etc/rc.subr
+
+name="humanity_live"
+desc="Mount the compressed live /usr/local"
+start_cmd="humanity_live_start"
+stop_cmd=":"
+image="/live/usr-local.uzip"
+
+humanity_live_start()
+{
+	local dev md mds part
+
+	kldload -n geom_uzip
+	if [ -f "$image" ]; then
+		md=$(mdconfig -a -t vnode -o readonly -f "$image") || return 1
+		dev="/dev/$md.uzip"
+	elif [ -f "$image.part.aa" ]; then
+		kldload -n geom_concat
+		mds=""
+		for part in "$image".part.*; do
+			md=$(mdconfig -a -t vnode -o readonly -f "$part") || return 1
+			mds="$mds $md"
+		done
+		# shellcheck disable=SC2086
+		gconcat create humlocal $mds || return 1
+		dev="/dev/concat/humlocal.uzip"
+	else
+		return 0
+	fi
+	# The .uzip provider appears a moment after the device under it.
+	for _ in 1 2 3 4 5 6 7 8 9 10; do
+		[ -e "$dev" ] && break
+		sleep 1
+	done
+	mount -t ufs -o ro "$dev" /usr/local
+}
+
+load_rc_config $name
+run_rc_command "$1"

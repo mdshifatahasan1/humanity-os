@@ -1,0 +1,107 @@
+# Humanity OS live/installed system packages, installed with pkg from the
+# GhostBSD repositories (see src/usr.sbin/pkg/GhostBSD.conf).
+# One package per line; "#" starts a comment. build-iso.sh skips and reports
+# any name the repository does not have.
+
+# --- Package management and basics
+pkg
+sudo
+doas
+bash
+zsh
+git
+nano
+vim
+curl
+wget
+htop
+fastfetch
+unzip
+7-zip
+
+# --- Graphics: X11 + Wayland, Linux-derived GPU drivers (LinuxKPI)
+xorg
+xf86-input-libinput
+drm-612-kmod			# i915 / amdgpu / radeon from Linux DRM (15.2 build)
+gpu-firmware-kmod		# GPU firmware blobs from linux-firmware
+libva-intel-media-driver
+mesa-dri
+vulkan-loader
+wayland
+
+# --- WiFi / network firmware (from linux-firmware) and tools
+wifi-firmware-kmod
+networkmgr			# GhostBSD network applet
+wpa_supplicant_gui
+
+# --- KDE Plasma 6.8 desktop (Wayland). The plasma6lts-* packages cannot be
+# used: dolphin and okular pull in plasma6-* libraries that conflict with them.
+sddm
+plasma6-plasma
+plasma6-sddm-kcm
+plasma6-plasma-pa
+plasma6-kscreen
+plasma6-systemsettings
+plasma6-discover
+kf6-frameworkintegration
+konsole
+dolphin
+kate
+ark
+plasma6-spectacle
+gwenview
+okular
+kcalc
+plasma6-kde-gtk-config
+
+# --- Xfce: fallback desktop (X11) for machines where Plasma 6.8 cannot run,
+# i.e. no Intel/AMD GPU with a KMS driver: virtual machines, NVIDIA, old cards.
+xfce
+xfce4-whiskermenu-plugin
+xfce4-screenshooter-plugin
+xfce4-pulseaudio-plugin
+ristretto
+
+# --- Sound and multimedia
+pipewire
+wireplumber
+pulseaudio
+vlc
+ffmpeg
+gstreamer1-plugins-good
+gstreamer1-plugins-bad
+
+# --- Desktop services
+dbus
+polkit
+avahi-app
+cups
+hplip
+bluez-firmware
+webcamd			# Linux webcam/DVB drivers in userspace (cuse)
+fusefs-ntfs
+fusefs-exfat
+fusefs-ext2
+
+# --- Linux compatibility (run Linux programs)
+linux_base-rl9
+
+# --- Applications
+firefox
+thunderbird
+libreoffice
+gimp
+
+# --- Fonts (incl. Bangla)
+noto
+noto-emoji
+dejavu
+liberation-fonts-ttf
+font-awesome
+
+# --- GhostBSD tools: installer, first-boot setup, updates, software center
+install-station
+setup-station
+update-station
+software-station
+ghostbsd-wallpapers

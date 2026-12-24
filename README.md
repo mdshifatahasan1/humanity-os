@@ -1,0 +1,159 @@
+# Humanity OS
+
+Humanity OS একটা open source অপারেটিং সিস্টেম। এটা BSD kernel-এর উপর চলে, তৈরি হয়েছে **GhostBSD stable-15** (FreeBSD 15.2) থেকে, আর এর ডেস্কটপ হলো **KDE Plasma 6.8**। যে কম্পিউটারে Plasma চলতে পারে না (Intel/AMD GPU নেই, যেমন virtual machine), সেখানে নিজে থেকে **Xfce** চালু হয়।
+
+- **Kernel আর base:** GhostBSD-এর সোর্স (`src/`), যার নাম পাল্টে Humanity OS করা হয়েছে।
+- **Package manager:** GhostBSD-এর `pkg` আর তার repository (`pkg.ghostbsd.org`)। GPU driver আসে FreeBSD-এর `kmods` repository থেকে, কারণ সেটা 15.2-এর জন্য বানানো।
+- **Linux থেকে নেওয়া driver:** এগুলো চলে **LinuxKPI**-এর মাধ্যমে, যেটা BSD kernel-এর ভেতরে Linux kernel API-এর একটা স্তর।
+  - GPU: `drm-612-kmod` (Intel i915, AMD amdgpu, radeon)। `humanity_gpu` rc script বুটের সময় GPU চিনে নিজেই ঠিক driver লোড করে।
+  - WiFi: iwlwifi (Intel), rtw88/rtw89 (Realtek), ath10k (Qualcomm), mt76 (MediaTek)। ath11k আর ath12k এখনো build হয় না, কারণ LinuxKPI-তে এদের দরকারি কিছু function (`dma_rmb`, `tx_bss_conf` ইত্যাদি) নেই।
+  - Firmware: `gpu-firmware-kmod`, `wifi-firmware-kmod`। এগুলো linux-firmware থেকে নেওয়া।
+  - Webcam আর DVB: `webcamd`, যেটা Linux-এর V4L driver userspace-এ চালায়।
+  - Linux-এর app চালানোর জন্য: `linux64` আর `linux_base-rl9`।
+
+> **কেন Linux-এর পুরো driver সরাসরি নেওয়া হয়নি:** Linux driver লেখা হয় Linux kernel-এর নিজস্ব API দিয়ে, আর সেগুলো GPLv2 লাইসেন্সের। BSD kernel-এ এগুলো চালানোর একমাত্র কার্যকর উপায় হলো LinuxKPI। FreeBSD আর GhostBSD-ও এভাবেই করে। `tools/linux-driver-sync.sh` দিয়ে নতুন Linux release থেকে driver এনে মেলানো যায়।
+
+## ISO ডাউনলোড
+
+ISO-টা প্রায় ৭ GB। GitHub Release-এ একটা ফাইল ২ GB-র বেশি হতে পারে না, তাই ISO কয়েকটা টুকরোয় দেওয়া আছে (`HumanityOS-1.0-amd64.iso.part-aa`, `-ab`, …)। সবগুলো টুকরো এক ফোল্ডারে নামিয়ে জোড়া লাগান, তারপর checksum মিলিয়ে নিন।
+
+Linux বা macOS-এ:
+
+```bash
+cat HumanityOS-1.0-amd64.iso.part-* > HumanityOS-1.0-amd64.iso
+```
+
+```bash
+sha256sum -c HumanityOS-1.0-amd64.iso.sha256
+```
+
+Windows-এ (Command Prompt):
+
+```bat
+copy /b HumanityOS-1.0-amd64.iso.part-aa + HumanityOS-1.0-amd64.iso.part-ab + HumanityOS-1.0-amd64.iso.part-ac + HumanityOS-1.0-amd64.iso.part-ad HumanityOS-1.0-amd64.iso
+```
+
+USB-তে লিখতে (৮ GB বা বড় USB; **USB-র সব ডেটা মুছে যাবে**, `of=`-এ ঠিক ডিভাইস দিন):
+
+```bash
+sudo dd if=HumanityOS-1.0-amd64.iso of=/dev/sdX bs=4M status=progress conv=fsync
+```
+
+Windows-এ Rufus (DD mode) বা balenaEtcher দিয়েও লেখা যায়। UEFI আর পুরোনো BIOS, দুই ধরনের কম্পিউটারেই বুট হয়।
+
+Live সিস্টেমে `humanity` user (password নেই) নিজে থেকে লগইন হয়ে যায়। root-এর password-ও খালি।
+
+## এখন পর্যন্ত কী পরীক্ষা হয়েছে
+
+| বিষয় | অবস্থা |
+|---|---|
+| Kernel (`HUMANITY`) clang 20 দিয়ে build | ✅ ০ error, ৮৬৮টা module |
+| Base system (buildworld) | ✅ |
+| ১,২৮০টার মতো প্যাকেজ ইনস্টল | ✅ কোনোটা বাদ পড়েনি |
+| QEMU-তে UEFI বুট, live layout (`/etc`, `/var`, `/home` memory-তে, compress করা `/usr/local`) | ✅ |
+| SDDM login পর্দা | ✅ |
+| GPU ছাড়া মেশিনে Xfce desktop | QEMU-তে পরীক্ষা চলছে |
+| আসল Intel/AMD GPU-তে KDE Plasma (Wayland) | ⬜ আসল হার্ডওয়্যারে এখনো পরীক্ষা হয়নি |
+| WiFi driver আসল হার্ডওয়্যারে | ⬜ শুধু compile হয়েছে |
+| Install Station দিয়ে ডিস্কে ইনস্টল | ⬜ পরীক্ষা হয়নি |
+
+### জানা সীমাবদ্ধতা
+
+- **KDE Plasma 6.8-এর জন্য Intel বা AMD GPU লাগবে।** Plasma 6.8 শুধু Wayland-এ চলে, আর KWin চালু হতে একটা DRM render device (`/dev/dri/renderD128`) লাগে। FreeBSD-তে এটা আসে শুধু `drm-kmod`-এর i915/amdgpu/radeon driver থেকে। Virtual machine (QEMU, VirtualBox, VMware) আর NVIDIA কার্ডে তাই Plasma চলে না, সেখানে Xfce চালু হয়।
+- KDE-র পুরোনো X11 version (`plasma6lts`) GhostBSD repository-তে আছে, কিন্তু dolphin, okular ইত্যাদির লাইব্রেরির সঙ্গে ফাইল-সংঘর্ষ হয়, তাই ব্যবহার করা যায়নি।
+- `uname -s` এখনো `FreeBSD` দেখায়। এটা ইচ্ছে করেই রাখা হয়েছে, কারণ বদলালে `pkg`-এর ABI মিলবে না আর GhostBSD-এর প্যাকেজ ইনস্টল হবে না।
+
+## ফোল্ডারে কী আছে
+
+| পথ | কী |
+|---|---|
+| `src/` | GhostBSD সোর্স, Humanity-র পরিবর্তনসহ (`git log -- src` দেখুন) |
+| `src/sys/amd64/conf/HUMANITY` | Humanity kernel config |
+| `branding/make_images.py` | boot লোগো আর ব্র্যান্ড ছবি বানানোর স্ক্রিপ্ট |
+| `iso/packages.txt` | KDE Plasma, Xfce, driver আর app প্যাকেজের তালিকা |
+| `iso/overlay/` | rc.conf, loader.conf, SDDM, GPU autodetect, live boot script |
+| `iso/build-iso.sh` | ISO বানানোর স্ক্রিপ্ট (FreeBSD/GhostBSD-এ চালাতে হয়) |
+| `tools/build-vm.sh` | Linux-এ FreeBSD 15.2 build VM বানানো আর চালানো (KVM) |
+| `tools/test-iso.sh` | ISO QEMU-তে বুট করে screenshot নেওয়া |
+| `tools/cross-build-kernel.sh` | Linux মেশিনে kernel cross-build |
+| `tools/linux-driver-sync.sh` | Linux tarball-এর সঙ্গে WiFi driver মেলানো আর import করা |
+
+## সোর্সে কী কী বদলানো হয়েছে
+
+1. **নাম আর ব্র্যান্ডিং:** boot loader-এর লোগো আর মেনু ("Welcome to Humanity OS"), `/etc/os-release` (`NAME="Humanity OS"`, `ID=humanity`, `ID_LIKE="ghostbsd freebsd"`), আর লগইনের সময় দেখানো motd।
+2. **Kernel:** `HUMANITY` config, যেটা GENERIC-এর উপর তৈরি। এতে LinuxKPI, USB audio আর cuse চালু করা আছে।
+3. **Driver:** ath10k আর mt76 এখন build-এ যোগ হয়েছে। আগে এগুলো সোর্সে থাকলেও build হতো না। ath12k-এর Makefile-এর একটা টাইপোও ঠিক করা হয়েছে, তবে driver-টা বন্ধ আছে।
+
+## নিজে build করার নিয়ম
+
+### ১. Linux মেশিনে kernel build (ঐচ্ছিক)
+
+```bash
+sudo apt install clang-20 lld-20 llvm-20 libarchive-dev libbz2-dev flex bison m4 libssl-dev
+```
+
+```bash
+tools/cross-build-kernel.sh
+```
+
+clang 19 বা তার নতুন version লাগবে, clang 18 দিয়ে dtrace module build হয় না। ফল: `kernel-HUMANITY.tar`। এটা থাকলে `build-iso.sh` kernel আবার build করে না।
+
+### ২. Build VM (Linux-এ, KVM লাগবে)
+
+ISO বানাতে FreeBSD লাগে। Linux-এ থাকলে এই স্ক্রিপ্ট একটা FreeBSD 15.2 VM বানিয়ে দেয় (৯০ GB পর্যন্ত বাড়ে এমন ডিস্ক, ৭ GB RAM, ৮ CPU; `MEM=` আর `CPUS=` দিয়ে বদলানো যায়):
+
+```bash
+tools/build-vm.sh setup
+```
+
+```bash
+tools/build-vm.sh start
+```
+
+```bash
+tools/build-vm.sh sync
+```
+
+GhostBSD বা FreeBSD 15 মেশিনে থাকলে VM লাগবে না, সরাসরি নিচের ধাপ চালান।
+
+### ৩. ISO বানানো
+
+```bash
+tools/build-vm.sh ssh 'cd /humanity-os && sh iso/build-iso.sh all'
+```
+
+ধাপগুলো আলাদাও চালানো যায়: `world` (base system build, ~২ ঘণ্টা), `iso` (প্যাকেজ ইনস্টল আর ISO, ~৩০ মিনিট), `repack` (শুধু `/etc`-এর মতো overlay বদলালে, ~৩ মিনিট)। ফল: VM-এর ভেতরে `/humanity-os/build/HumanityOS-1.0-amd64.iso`। Host-এ আনতে:
+
+```bash
+tools/build-vm.sh ssh 'cat /humanity-os/build/HumanityOS-1.0-amd64.iso' > build/HumanityOS-1.0-amd64.iso
+```
+
+VM-এর ডিস্ক ফাইল (`build/vm/disk.qcow2`) ভেতরে ফাইল মুছলেও ছোট হয় না। Host-এ জায়গা ফেরত পেতে:
+
+```bash
+tools/build-vm.sh trim
+```
+
+### ৪. QEMU-তে পরীক্ষা
+
+```bash
+tools/test-iso.sh show uefi
+```
+
+`start` দিলে জানালা ছাড়াই চলে, তখন `tools/test-iso.sh shot ছবি.png` দিয়ে screenshot নেওয়া যায়।
+
+### ৫. Linux থেকে নতুন driver আনা
+
+```bash
+tools/linux-driver-sync.sh /path/to/linux-7.3.9.tar.xz report
+```
+
+```bash
+tools/linux-driver-sync.sh /path/to/linux-7.3.9.tar.xz import rtw89
+```
+
+`import` নতুন একটা git branch বানায়। তবে LinuxKPI এখন Linux 7.0 লেভেলে আছে (`LINUXKPI_VERSION=70000`), তাই 7.3-এর driver আনলে প্রায়ই LinuxKPI-ও আপডেট করতে হয়। import করার পর অবশ্যই build করে পরীক্ষা করুন।
+
+## লাইসেন্স
+
+`iso/`, `tools/`, `branding/` আর এই README: BSD 2-Clause (`LICENSE` দেখুন)। `src/`-এর ফাইলগুলো তাদের নিজস্ব লাইসেন্সে (`src/COPYRIGHT`)। ISO-র ভেতরের প্রতিটি প্যাকেজ তার নিজের লাইসেন্সে বিতরণ হয়।

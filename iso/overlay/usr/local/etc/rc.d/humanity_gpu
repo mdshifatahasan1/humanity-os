@@ -1,0 +1,65 @@
+#!/bin/sh
+#
+# PROVIDE: humanity_gpu
+# REQUIRE: FILESYSTEMS kld cleanvar
+# BEFORE: sddm dbus
+# KEYWORD: nojail
+#
+# Load the Linux-derived DRM driver (drm-kmod, runs on LinuxKPI) that
+# matches the graphics card. Override with humanity_gpu_driver="i915kms" etc.
+
+. /etc/rc.subr
+
+name="humanity_gpu"
+desc="Load the matching drm-kmod GPU driver"
+rcvar="humanity_gpu_enable"
+start_cmd="${name}_start"
+stop_cmd=":"
+
+humanity_gpu_start()
+{
+	local drv fb vendor session
+
+	drv="${humanity_gpu_driver}"
+	if [ -z "$drv" ]; then
+		# Display controllers have PCI class 0x03.
+		for vendor in $(pciconf -l | awk '$0 ~ /class=0x03/ {
+		    for (i = 1; i <= NF; i++) if ($i ~ /^vendor=/) print $i }' |
+		    cut -d= -f2); do
+			case "$vendor" in
+			0x8086) drv="i915kms"; break ;;
+			0x1002)
+				# amdgpu for GCN and newer; radeonkms if it refuses.
+				drv="amdgpu"; break ;;
+			esac
+		done
+	fi
+	if [ -z "$drv" ]; then
+		echo "humanity_gpu: no Intel/AMD GPU, using the firmware framebuffer."
+		# Xorg cannot pick a framebuffer driver by itself: scfb for
+		# UEFI, vesa for BIOS. /etc is writable on the live medium too.
+		fb=scfb
+		[ "$(sysctl -n machdep.bootmethod 2>/dev/null)" = BIOS ] && fb=vesa
+		mkdir -p /etc/X11/xorg.conf.d
+		printf 'Section "Device"\n\tIdentifier "Card0"\n\tDriver "%s"\nEndSection\n' \
+		    "$fb" > /etc/X11/xorg.conf.d/10-humanity-fb.conf
+	elif ! kldstat -q -m "$drv"; then
+		echo "humanity_gpu: loading $drv"
+		kldload "$drv" || { [ "$drv" = amdgpu ] && kldload radeonkms; } || true
+	fi
+
+	# Live medium: log straight in. Plasma 6.8 (Wayland only) needs a KMS
+	# render device; without one KWin cannot start at all, so use Xfce.
+	[ -f /etc/diskless ] || return 0
+	if [ -e /dev/dri/card0 ]; then
+		session=plasma.desktop
+	else
+		session=xfce.desktop
+	fi
+	printf '[Autologin]\nUser=humanity\nSession=%s\n' "$session" \
+	    > /var/run/humanity-sddm.conf
+}
+
+load_rc_config $name
+: ${humanity_gpu_enable:="NO"}
+run_rc_command "$1"

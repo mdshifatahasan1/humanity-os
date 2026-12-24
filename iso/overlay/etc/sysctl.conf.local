@@ -1,0 +1,5 @@
+# Desktop tuning
+kern.sched.ule.preempt_thresh=224
+vfs.usermount=1
+hw.snd.default_auto=1
+kern.coredump=0

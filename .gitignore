@@ -1,0 +1,6 @@
+# Build output, VM disks, downloaded toolchains and package caches.
+/build/
+# The kernel built by tools/cross-build-kernel.sh (attached to releases).
+/kernel-HUMANITY.tar
+*.iso
+*.iso.part*

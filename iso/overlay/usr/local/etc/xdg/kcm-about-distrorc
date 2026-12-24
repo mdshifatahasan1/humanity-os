@@ -1,0 +1,5 @@
+[General]
+Name=Humanity OS
+Website=https://ghostbsd.org/
+Variant=KDE Plasma
+LogoPath=/boot/images/humanity-logo.png
