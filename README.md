@@ -13,6 +13,38 @@ Humanity OS একটা open source অপারেটিং সিস্টে
 
 > **কেন Linux-এর পুরো driver সরাসরি নেওয়া হয়নি:** Linux driver লেখা হয় Linux kernel-এর নিজস্ব API দিয়ে, আর সেগুলো GPLv2 লাইসেন্সের। BSD kernel-এ এগুলো চালানোর একমাত্র কার্যকর উপায় হলো LinuxKPI। FreeBSD আর GhostBSD-ও এভাবেই করে। `tools/linux-driver-sync.sh` দিয়ে নতুন Linux release থেকে driver এনে মেলানো যায়।
 
+## এক নজরে
+
+| বিষয় | তথ্য |
+|---|---|
+| সর্বশেষ version | 1.1 (পরীক্ষামূলক) |
+| ভিত্তি | GhostBSD stable-15 (FreeBSD 15.2), `HUMANITY` kernel |
+| ডেস্কটপ | KDE Plasma 6.8 (Wayland); Intel/AMD GPU না থাকলে Xfce |
+| Login | SDDM |
+| প্যাকেজ | প্রায় ১,২৮০টা, `pkg` দিয়ে (GhostBSD repository) |
+| ইনস্টলের filesystem | ZFS (পুরো ডিস্ক বা নিজে partition), ইচ্ছে হলে GELI encryption |
+| Linux driver | LinuxKPI দিয়ে: Intel/AMD GPU, Intel/Realtek/Qualcomm/MediaTek WiFi |
+| Linux app | `linux64` + Rocky Linux 9 base (`linux_base-rl9`) |
+| ISO | একটা ফাইলে ৭.৬ GB (Release-এ ২ GB-র টুকরোয়), UEFI আর BIOS দুটোতেই বুট |
+
+## কম্পিউটারে কী লাগবে
+
+| জিনিস | অন্তত | ভালো চলার জন্য |
+|---|---|---|
+| CPU | 64-bit Intel বা AMD (amd64) | ৪ core বা বেশি |
+| RAM | ৪ GB | ৮ GB (KDE Plasma-র জন্য) |
+| ডিস্ক (ইনস্টলের জন্য) | ২০ GB | ৪০ GB বা বেশি |
+| USB (live/installer) | ৮ GB | ১৬ GB |
+| GPU | যেকোনো (তখন Xfce চলে) | Intel বা AMD (KDE Plasma চলে) |
+| Firmware | UEFI বা পুরোনো BIOS | UEFI |
+
+এই হিসেব যেভাবে করা:
+
+- **ডিস্ক:** নতুন ইনস্টলের পর সিস্টেম ZFS-এ ১১.২ GB নেয়। Installer নিজে থেকে আরও ৫ GB swap রাখে। তাই সব মিলিয়ে প্রায় ১৬ GB। নিজের ফাইল আর নতুন প্যাকেজের জায়গা ধরে অন্তত ২০ GB লাগে। পরীক্ষা হয়েছে ৪০ GB ডিস্কে।
+- **RAM:** QEMU-তে ৫ GB RAM দিয়ে live system, installer, ইনস্টল আর ইনস্টল করা Xfce desktop, সবই চলেছে। এর কম RAM-এ এখনো পরীক্ষা হয়নি। Live system-এ `/etc`, `/var` আর `/home` RAM-এ থাকে, তাই live চালাতে ৪ GB-র কম না হওয়াই ভালো। KDE Plasma (Wayland) আসল হার্ডওয়্যারে এখনো পরীক্ষা হয়নি, তাই তার জন্য ৮ GB ধরা হয়েছে।
+- **USB:** ISO ৭.৬ GB, তাই ৮ GB USB-তে ধরে যায়।
+- **Internet:** ইনস্টলের জন্য লাগে না, কারণ installer USB থেকেই সব কপি করে। পরে update আর নতুন প্যাকেজের জন্য লাগে।
+
 ## Screenshot (QEMU)
 
 | Boot menu | Xfce desktop (GPU ছাড়া) | সিস্টেমের তথ্য |
@@ -25,28 +57,28 @@ QEMU-তে Intel/AMD GPU থাকে না, তাই এখানে KDE Pla
 
 [Releases](https://github.com/mdshifatahasan1/humanity-os/releases) পাতা থেকে।
 
-ISO-টা প্রায় ৭ GB। GitHub Release-এ একটা ফাইল ২ GB-র বেশি হতে পারে না, তাই ISO কয়েকটা টুকরোয় দেওয়া আছে (`HumanityOS-1.0-amd64.iso.part-aa`, `-ab`, …)। সবগুলো টুকরো এক ফোল্ডারে নামিয়ে জোড়া লাগান, তারপর checksum মিলিয়ে নিন।
+ISO-টা প্রায় ৭.৬ GB। GitHub Release-এ একটা ফাইল ২ GB-র বেশি হতে পারে না, তাই ISO কয়েকটা টুকরোয় দেওয়া আছে (`HumanityOS-1.1-amd64.iso.part-aa`, `-ab`, …)। সবগুলো টুকরো এক ফোল্ডারে নামিয়ে জোড়া লাগান, তারপর checksum মিলিয়ে নিন।
 
 Linux বা macOS-এ:
 
 ```bash
-cat HumanityOS-1.0-amd64.iso.part-* > HumanityOS-1.0-amd64.iso
+cat HumanityOS-1.1-amd64.iso.part-* > HumanityOS-1.1-amd64.iso
 ```
 
 ```bash
-sha256sum -c HumanityOS-1.0-amd64.iso.sha256
+sha256sum -c HumanityOS-1.1-amd64.iso.sha256
 ```
 
 Windows-এ (Command Prompt):
 
 ```bat
-copy /b HumanityOS-1.0-amd64.iso.part-aa + HumanityOS-1.0-amd64.iso.part-ab + HumanityOS-1.0-amd64.iso.part-ac + HumanityOS-1.0-amd64.iso.part-ad HumanityOS-1.0-amd64.iso
+copy /b HumanityOS-1.1-amd64.iso.part-aa + HumanityOS-1.1-amd64.iso.part-ab + HumanityOS-1.1-amd64.iso.part-ac + HumanityOS-1.1-amd64.iso.part-ad HumanityOS-1.1-amd64.iso
 ```
 
 USB-তে লিখতে (৮ GB বা বড় USB; **USB-র সব ডেটা মুছে যাবে**, `of=`-এ ঠিক ডিভাইস দিন):
 
 ```bash
-sudo dd if=HumanityOS-1.0-amd64.iso of=/dev/sdX bs=4M status=progress conv=fsync
+sudo dd if=HumanityOS-1.1-amd64.iso of=/dev/sdX bs=4M status=progress conv=fsync
 ```
 
 Windows-এ Rufus (DD mode) বা balenaEtcher দিয়েও লেখা যায়। UEFI আর পুরোনো BIOS, দুই ধরনের কম্পিউটারেই বুট হয়।
@@ -138,10 +170,10 @@ GhostBSD বা FreeBSD 15 মেশিনে থাকলে VM লাগবে
 tools/build-vm.sh ssh 'cd /humanity-os && sh iso/build-iso.sh all'
 ```
 
-ধাপগুলো আলাদাও চালানো যায়: `world` (base system build, ~২ ঘণ্টা), `iso` (প্যাকেজ ইনস্টল আর ISO, ~৩০ মিনিট), `repack` (শুধু `/etc`-এর মতো overlay বদলালে, ~৩ মিনিট), `relocal` (`/usr/local`-এর ভেতরে কিছু বদলালে: প্যাকেজ আবার না বসিয়ে compress করা ছবিটা খুলে, বদলে, আবার compress করে)। Build ডিস্কে জায়গা কম থাকলে বড় অস্থায়ী ফাইল আর ISO অন্য ডিস্কে রাখা যায়: VM `SCRATCH_DISK=/অন্য/drive/scratch.qcow2 tools/build-vm.sh start` দিয়ে চালু করুন, VM-এর ভেতরে সেই ডিস্ক `newfs` করে `/scratch`-এ mount করুন, তারপর `SCRATCH=/scratch sh iso/build-iso.sh ...`। ফল: VM-এর ভেতরে `/humanity-os/build/HumanityOS-1.0-amd64.iso`। Host-এ আনতে:
+ধাপগুলো আলাদাও চালানো যায়: `world` (base system build, ~২ ঘণ্টা), `iso` (প্যাকেজ ইনস্টল আর ISO, ~৩০ মিনিট), `repack` (শুধু `/etc`-এর মতো overlay বদলালে, ~৩ মিনিট), `relocal` (`/usr/local`-এর ভেতরে কিছু বদলালে: প্যাকেজ আবার না বসিয়ে compress করা ছবিটা খুলে, বদলে, আবার compress করে)। Build ডিস্কে জায়গা কম থাকলে বড় অস্থায়ী ফাইল আর ISO অন্য ডিস্কে রাখা যায়: VM `SCRATCH_DISK=/অন্য/drive/scratch.qcow2 tools/build-vm.sh start` দিয়ে চালু করুন, VM-এর ভেতরে সেই ডিস্ক `newfs` করে `/scratch`-এ mount করুন, তারপর `SCRATCH=/scratch sh iso/build-iso.sh ...`। ফল: VM-এর ভেতরে `/humanity-os/build/HumanityOS-1.1-amd64.iso`। Host-এ আনতে:
 
 ```bash
-tools/build-vm.sh ssh 'cat /humanity-os/build/HumanityOS-1.0-amd64.iso' > build/HumanityOS-1.0-amd64.iso
+tools/build-vm.sh ssh 'cat /humanity-os/build/HumanityOS-1.1-amd64.iso' > build/HumanityOS-1.1-amd64.iso
 ```
 
 VM-এর ডিস্ক ফাইল (`build/vm/disk.qcow2`) ভেতরে ফাইল মুছলেও ছোট হয় না। Host-এ জায়গা ফেরত পেতে:

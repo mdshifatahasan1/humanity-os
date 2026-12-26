@@ -22,7 +22,7 @@
 #
 set -eu
 
-VERSION=${HUMANITY_VERSION:-1.0}
+VERSION=${HUMANITY_VERSION:-1.1}
 LABEL=HUMANITY
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SRC=$ROOT/src
