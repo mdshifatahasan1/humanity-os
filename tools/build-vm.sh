@@ -5,6 +5,8 @@
 #   tools/build-vm.sh sync          copy src/, iso/ and the kernel tar into it
 #   tools/build-vm.sh ssh [command] run a command (or a shell) in it
 #   tools/build-vm.sh trim          give the disk's free space back to the host
+#   SCRATCH_DISK=file.qcow2 (with start) adds a second disk, e.g. on another
+#   drive; in the VM: newfs it, mount on /scratch, run build-iso.sh with SCRATCH=/scratch
 #   tools/build-vm.sh stop          shut it down
 # SSH listens on 127.0.0.1:2222 only, with the key in build/vm/key.
 # Needs qemu-system-x86_64, qemu-img, genisoimage, xz, curl, ssh.
@@ -46,8 +48,11 @@ start)
 	exec qemu-system-x86_64 -enable-kvm -cpu host -smp "${CPUS:-8}" -m "${MEM:-7G}" \
 	    -drive file="$VM/disk.qcow2",if=virtio,discard=unmap,detect-zeroes=unmap,cache=writeback \
 	    -drive file="$VM/seed.iso",if=virtio,format=raw,readonly=on \
+	    ${SCRATCH_DISK:+-drive file="$SCRATCH_DISK",if=virtio,discard=unmap,detect-zeroes=unmap,cache=writeback} \
 	    -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22 \
-	    -display none -serial file:"$VM/console.log" \
+	    -display none \
+	    -chardev socket,id=con,path="$VM/serial.sock",server=on,wait=off,logfile="$VM/console.log" \
+	    -serial chardev:con \
 	    -monitor unix:"$VM/monitor.sock",server,nowait \
 	    -pidfile "$VM/qemu.pid" -daemonize ;;
 sync)	cd "$ROOT" && tar --exclude=.git -cf - README.md src iso kernel-HUMANITY.tar |

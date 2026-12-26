@@ -53,6 +53,12 @@ Windows-এ Rufus (DD mode) বা balenaEtcher দিয়েও লেখা 
 
 Live সিস্টেমে `humanity` user (password নেই) নিজে থেকে লগইন হয়ে যায়। root-এর password-ও খালি।
 
+## ডিস্কে ইনস্টল
+
+Live desktop-এ **Install Humanity OS** আইকনে ক্লিক করুন (মেনুর System অংশেও আছে)। Installer পুরো ডিস্ক মুছে ZFS দিয়ে Humanity OS বসায়, অথবা "Custom" বেছে নিজে partition ঠিক করা যায়। **যে ডিস্ক বাছবেন তার সব ডেটা মুছে যাবে।**
+
+ইনস্টলের পর প্রথম বুটে একটা setup আসে: ভাষা, কিবোর্ড, সময় অঞ্চল, তারপর admin user-এর নাম আর password। root-এর password-ও সেটাই হয়। এরপর login পর্দা আসে; Intel/AMD GPU থাকলে "Plasma (Wayland)", না থাকলে "Xfce Session" বেছে নিন। Admin user `sudo` চালাতে পারে, নিজের password দিয়ে।
+
 ## এখন পর্যন্ত কী পরীক্ষা হয়েছে
 
 | বিষয় | অবস্থা |
@@ -65,7 +71,7 @@ Live সিস্টেমে `humanity` user (password নেই) নিজে 
 | GPU ছাড়া মেশিনে SDDM থেকে নিজে থেকে Xfce desktop-এ লগইন | ✅ (UEFI-তে `scfb`, BIOS-এ `vesa`) |
 | আসল Intel/AMD GPU-তে KDE Plasma (Wayland) | ⬜ আসল হার্ডওয়্যারে এখনো পরীক্ষা হয়নি |
 | WiFi driver আসল হার্ডওয়্যারে | ⬜ শুধু compile হয়েছে |
-| Install Station দিয়ে ডিস্কে ইনস্টল | ⬜ পরীক্ষা হয়নি |
+| ডিস্কে ইনস্টল (পুরো ডিস্ক ZFS, UEFI), প্রথম বুটের setup, password দিয়ে login | ✅ QEMU-তে |
 
 ### জানা সীমাবদ্ধতা
 
@@ -81,7 +87,7 @@ Live সিস্টেমে `humanity` user (password নেই) নিজে 
 | `src/sys/amd64/conf/HUMANITY` | Humanity kernel config |
 | `branding/make_images.py` | boot লোগো আর ব্র্যান্ড ছবি বানানোর স্ক্রিপ্ট |
 | `iso/packages.txt` | KDE Plasma, Xfce, driver আর app প্যাকেজের তালিকা |
-| `iso/overlay/` | rc.conf, loader.conf, SDDM, GPU autodetect, live boot script |
+| `iso/overlay/` | rc.conf, loader.conf, SDDM, GPU autodetect, live boot script, ইনস্টলের কপি script (`humanity-install-copy`) |
 | `iso/build-iso.sh` | ISO বানানোর স্ক্রিপ্ট (FreeBSD/GhostBSD-এ চালাতে হয়) |
 | `tools/build-vm.sh` | Linux-এ FreeBSD 15.2 build VM বানানো আর চালানো (KVM) |
 | `tools/test-iso.sh` | ISO QEMU-তে বুট করে screenshot নেওয়া |
@@ -132,7 +138,7 @@ GhostBSD বা FreeBSD 15 মেশিনে থাকলে VM লাগবে
 tools/build-vm.sh ssh 'cd /humanity-os && sh iso/build-iso.sh all'
 ```
 
-ধাপগুলো আলাদাও চালানো যায়: `world` (base system build, ~২ ঘণ্টা), `iso` (প্যাকেজ ইনস্টল আর ISO, ~৩০ মিনিট), `repack` (শুধু `/etc`-এর মতো overlay বদলালে, ~৩ মিনিট)। ফল: VM-এর ভেতরে `/humanity-os/build/HumanityOS-1.0-amd64.iso`। Host-এ আনতে:
+ধাপগুলো আলাদাও চালানো যায়: `world` (base system build, ~২ ঘণ্টা), `iso` (প্যাকেজ ইনস্টল আর ISO, ~৩০ মিনিট), `repack` (শুধু `/etc`-এর মতো overlay বদলালে, ~৩ মিনিট), `relocal` (`/usr/local`-এর ভেতরে কিছু বদলালে: প্যাকেজ আবার না বসিয়ে compress করা ছবিটা খুলে, বদলে, আবার compress করে)। Build ডিস্কে জায়গা কম থাকলে বড় অস্থায়ী ফাইল আর ISO অন্য ডিস্কে রাখা যায়: VM `SCRATCH_DISK=/অন্য/drive/scratch.qcow2 tools/build-vm.sh start` দিয়ে চালু করুন, VM-এর ভেতরে সেই ডিস্ক `newfs` করে `/scratch`-এ mount করুন, তারপর `SCRATCH=/scratch sh iso/build-iso.sh ...`। ফল: VM-এর ভেতরে `/humanity-os/build/HumanityOS-1.0-amd64.iso`। Host-এ আনতে:
 
 ```bash
 tools/build-vm.sh ssh 'cat /humanity-os/build/HumanityOS-1.0-amd64.iso' > build/HumanityOS-1.0-amd64.iso
@@ -151,6 +157,16 @@ tools/test-iso.sh show uefi
 ```
 
 `start` দিলে জানালা ছাড়াই চলে, তখন `tools/test-iso.sh shot ছবি.png` দিয়ে screenshot নেওয়া যায়।
+
+ইনস্টল পরীক্ষা করতে একটা virtual ডিস্ক যোগ করুন (না থাকলে নিজেই বানায়), ইনস্টলের পর শুধু ডিস্ক থেকে বুট করুন:
+
+```bash
+DISK=build/test/disk.qcow2 tools/test-iso.sh show uefi
+```
+
+```bash
+ISO=none DISK=build/test/disk.qcow2 tools/test-iso.sh show uefi
+```
 
 ### ৫. Linux থেকে নতুন driver আনা
 

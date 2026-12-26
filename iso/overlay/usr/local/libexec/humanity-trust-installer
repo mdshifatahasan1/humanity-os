@@ -1,0 +1,6 @@
+#!/bin/sh
+# Live session: mark the desktop's "Install Humanity OS" launcher as trusted,
+# so Xfce starts it without the "Untrusted application launcher" question.
+f=$HOME/Desktop/humanity-install.desktop
+[ -f "$f" ] || exit 0
+gio set -t string "$f" metadata::xfce-exe-checksum "$(sha256 -q "$f")"

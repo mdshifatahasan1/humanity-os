@@ -10,6 +10,12 @@
 #     sudo sh iso/build-iso.sh iso        # reuse built world, redo the ISO
 #     sudo sh iso/build-iso.sh repack     # after an overlay change outside
 #                                         # /usr/local: only /conf and the ISO
+#     sudo sh iso/build-iso.sh relocal    # after a change inside /usr/local:
+#                                         # unpack, re-apply, recompress
+#     sudo sh iso/build-iso.sh recompress # finish a relocal that stopped
+#                                         # after unpacking
+#     SCRATCH=/other/disk sudo sh iso/build-iso.sh ...
+#                                         # big temporary image and ISO there
 #
 # Needs ~60 GB free disk, 8+ GB RAM and network access to pkg.ghostbsd.org.
 # Result: build/HumanityOS-<version>-amd64.iso
@@ -22,7 +28,10 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SRC=$ROOT/src
 OUT=$ROOT/build
 ROOTFS=$OUT/rootfs
-ISO=$OUT/HumanityOS-$VERSION-amd64.iso
+# SCRATCH: where the big temporary image and the ISO go (another disk if
+# the build disk is short of space).
+SCRATCH=${SCRATCH:-$OUT}
+ISO=$SCRATCH/HumanityOS-$VERSION-amd64.iso
 JOBS=$(sysctl -n hw.ncpu)
 LIVEUSER=humanity
 PKGCACHE=${PKGCACHE:-$OUT/pkgcache}
@@ -126,9 +135,69 @@ configure_system() {
 		chown -R "$ids" "$home/.config"
 	fi
 
-	# Linux-derived firmware/driver modules are picked by the installer per
-	# machine; on the live medium try the common GPU drivers in order.
+	# "Install Humanity OS" on the live user's desktop too.
+	mkdir -p "$home/Desktop"
+	install -m 755 "$ROOTFS/usr/local/share/applications/humanity-install.desktop" "$home/Desktop/"
+	chown -R "$ids" "$home/Desktop"
+
+	patch_installer
 	sysrc -R "$ROOTFS" hostname="humanity-live"
+}
+
+# GhostBSD's installer (Install Station + pc-sysinstall) and first-boot setup
+# (Setup Station), adapted to the Humanity OS live layout and name.
+patch_installer() {
+	log "Adapting the installer to Humanity OS"
+	is=$(echo "$ROOTFS"/usr/local/lib/python3.*/site-packages/install_station)
+	ss=$(echo "$ROOTFS"/usr/local/lib/python3.*/site-packages/setup_station)
+	be=$ROOTFS/usr/local/share/pc-sysinstall/backend
+	for d in "$is" "$ss" "$be"; do
+		[ -d "$d" ] || { echo "Installer part missing: $d"; exit 1; }
+	done
+	# The copy step: see usr/local/sbin/humanity-install-copy.
+	# shellcheck disable=SC2016
+	# rc_halt_echo checks the exit status of its tee, not of the command, so
+	# a failed copy would still end in "Installation finished!".
+	# shellcheck disable=SC2016
+	sed -i '' -e 's|rc_halt_echo "cpdup -i0 -s0 -vvv -X zpool.cache / ${FSMNT}"|COPYSTEP|' \
+	    -e 's|rc_halt_echo "/usr/local/sbin/humanity-install-copy ${FSMNT}"|COPYSTEP|' \
+	    -e 's|COPYSTEP|/usr/local/sbin/humanity-install-copy "${FSMNT}" >>"${LOGOUT}" 2>\&1 \|\| exit_err "Copying Humanity OS to the disk failed, see ${LOGOUT}"|' \
+	    "$be/functions-extractimage.sh"
+	grep -q 'humanity-install-copy "${FSMNT}" >>' "$be/functions-extractimage.sh" ||
+	    { echo "pc-sysinstall: copy step not found"; exit 1; }
+	# UEFI boot menu entry (one word: pc-sysinstall greps for it).
+	# shellcheck disable=SC2016
+	sed -i '' -e 's/^\([[:space:]]*EFILABEL=\)"*GhostBSD"*/\1"HumanityOS"/' \
+	    -e 's/^\([[:space:]]*EFILABEL=\)"\${SYSTEM}"/\1"HumanityOS"/' "$be"/*.sh
+	# Names on screen, the live user, host names, where to report problems.
+	# installType must stay GhostBSD: pc-sysinstall only knows that value.
+	sed -i '' -e 's/GhostBSD/Humanity OS/g' \
+	    -e 's/installType=Humanity OS/installType=GhostBSD/' \
+	    -e 's|https://github.com/ghostbsd/ghostbsd-src/issues/new/choose|https://github.com/mdshifatahasan1/humanity-os/issues|' \
+	    -e 's/userdel -n ghostbsd/userdel -n humanity/' \
+	    -e 's|/home/ghostbsd/|/home/humanity/|' \
+	    -e "s/hostname='installed'/hostname='humanity'/" -e 's/hostname=installed/hostname=humanity/' \
+	    -e 's/-ghostbsd-pc/-humanity-pc/g' -e "s/-ghostbsd'/-humanity'/g" \
+	    "$is"/*.py "$ss"/*.py
+	grep -q 'installType=GhostBSD' "$is/create_cfg.py" ||
+	    { echo "install_station: installType line not found"; exit 1; }
+	for d in "$ROOTFS/usr/local/lib/install-station/image" "$ROOTFS/usr/local/lib/setup-station/image"; do
+		[ -d "$d" ] || continue
+		cp "$ROOTFS/usr/local/share/humanity/installer-logo.gif" "$d/G_logo.gif"
+		cp "$ROOTFS/usr/local/share/humanity/installer-logo.png" "$d/logo.png"
+	done
+	rm -rf "$is/__pycache__" "$ss/__pycache__"
+	py=$(ls "$ROOTFS"/usr/local/bin/python3.[0-9]* 2>/dev/null | grep -v config | head -1)
+	[ -z "$py" ] || chroot "$ROOTFS" "${py#"$ROOTFS"}" -m compileall -q \
+	    "${is#"$ROOTFS"}" "${ss#"$ROOTFS"}" || true
+	# Both run in a bare X session as root that expects MATE (not installed);
+	# use Xfce's window manager, and start before SDDM.
+	for f in initial_setup install_station; do
+		f=$ROOTFS/usr/local/etc/rc.d/$f
+		[ -f "$f" ] || continue
+		sed -i '' -e '/mate-settings-daemon/d' -e '/^feh /d' -e 's/^marco &$/xfwm4 \&/' \
+		    -e 's/^# BEFORE: lightdm$/# BEFORE: lightdm sddm/' "$f"
+	done
 }
 
 make_live_layout() {
@@ -143,14 +212,50 @@ make_live_layout() {
 		mv usr/home/$LIVEUSER home/ && rmdir usr/home 2>/dev/null || true
 		pw -R "$ROOTFS" usermod $LIVEUSER -d /home/$LIVEUSER
 	fi
-	# Compress /usr/local (most of the system) into one image; the
-	# humanity_live rc script mounts it early in the boot.
+	compress_usr_local
+	pack_conf
+}
+
+# Compress /usr/local (most of the system) into one image; the humanity_live
+# rc script mounts it early in the boot.
+compress_usr_local() {
+	cd "$ROOTFS"
 	rm -rf live && mkdir live
-	makefs -t ffs -o version=2 -o label=HUMLOCAL -b 2% "$OUT/usr-local.ufs" usr/local
-	mkuzip -A zstd -C 9 -s 131072 -j "$JOBS" -o live/usr-local.uzip "$OUT/usr-local.ufs"
-	rm -f "$OUT/usr-local.ufs"
+	makefs -t ffs -o version=2 -o label=HUMLOCAL -b 2% "$SCRATCH/usr-local.ufs" usr/local
+	mkuzip -A zstd -C 9 -s 131072 -j "$JOBS" -o live/usr-local.uzip "$SCRATCH/usr-local.ufs"
+	rm -f "$SCRATCH/usr-local.ufs"
 	chflags -R noschg usr/local && rm -rf usr/local && mkdir usr/local
 	split_live_image
+}
+
+# Redo after a change inside /usr/local (overlay or patch_installer) without
+# reinstalling the packages: unpack the compressed image, re-apply, repack.
+relocal() {
+	[ -f "$ROOTFS/live/usr-local.uzip.part.aa" ] || { echo "No earlier 'iso' run to reuse."; exit 1; }
+	log "Unpacking /usr/local from the live image"
+	cd "$ROOTFS"
+	rm -f "$ISO"	# room for the unpacked tree
+	kldload -n geom_uzip geom_concat
+	mds=""
+	for part in live/usr-local.uzip.part.*; do
+		mds="$mds $(mdconfig -a -t vnode -o readonly -f "$part")"
+	done
+	# shellcheck disable=SC2086
+	gconcat create humrelocal $mds
+	for _ in 1 2 3 4 5 6 7 8 9 10; do
+		[ -e /dev/concat/humrelocal.uzip ] && break
+		sleep 1
+	done
+	mkdir -p "$OUT/oldlocal"
+	mount -t ufs -o ro /dev/concat/humrelocal.uzip "$OUT/oldlocal"
+	chflags -R noschg usr/local && rm -rf usr/local && mkdir usr/local
+	(cd "$OUT/oldlocal" && tar -cf - .) | tar -xpf - -C usr/local
+	umount "$OUT/oldlocal"
+	gconcat destroy humrelocal
+	for md in $mds; do mdconfig -d -u "$md"; done
+	rm -rf live
+	configure_system
+	compress_usr_local
 	pack_conf
 }
 
@@ -185,6 +290,18 @@ pack_conf() {
 	ent=$(pw -R "$ROOTFS" usershow $LIVEUSER)
 	zrc=$ROOTFS$(echo "$ent" | cut -d: -f9)/.zshrc
 	[ -f "$zrc" ] || { echo "# Humanity OS live user" > "$zrc"; chown "$(echo "$ent" | cut -d: -f3,4)" "$zrc"; }
+	# Xfce asks "Untrusted application launcher" for a .desktop file on the
+	# desktop unless it carries a checksum mark; set that at login.
+	as=$ROOTFS$(echo "$ent" | cut -d: -f9)/.config/autostart
+	mkdir -p "$as"
+	cat > "$as/humanity-trust-installer.desktop" <<-'EOF'
+		[Desktop Entry]
+		Type=Application
+		Name=Trust the Install Humanity OS launcher
+		Exec=/usr/local/libexec/humanity-trust-installer
+		NoDisplay=true
+	EOF
+	chown -R "$(echo "$ent" | cut -d: -f3,4)" "$as/.."
 	rm -rf conf/base && mkdir -p conf/base
 	for d in etc var root home; do
 		mkdir -p conf/base/$d
@@ -207,7 +324,20 @@ repack() {
 	pack_conf
 }
 
+# The kernel's cd9660 cannot read directories 8 or more levels deep (they
+# give EINVAL), and the installer's copy then fails. Outside /usr/local
+# (a UFS image) only a few unneeded ones exist: drop them.
+prune_deep_dirs() {
+	cd "$ROOTFS"
+	find . -mindepth 8 -type d -not -path "./usr/local/*" -not -path "./live/*" -prune |
+	while read -r d; do
+		echo "Leaving out (too deep for ISO 9660): $d"
+		rm -rf "$d"
+	done
+}
+
 make_iso() {
+	prune_deep_dirs
 	log "Writing $ISO"
 	rm -f "$ISO"
 	sh "$SRC/release/amd64/mkisoimages.sh" -b $LABEL "$ISO" "$ROOTFS"
@@ -220,7 +350,10 @@ case $STEP in
 world)	build_world ;;
 iso)	install_base; install_packages; configure_system; make_live_layout; make_iso ;;
 repack)	repack; make_iso ;;
+relocal) relocal; make_iso ;;
+# Resume a relocal that stopped after /usr/local was unpacked and patched.
+recompress) configure_system; compress_usr_local; pack_conf; make_iso ;;
 all)	build_world; install_base; install_packages; configure_system; make_live_layout; make_iso ;;
-*)	echo "usage: $0 [all|world|iso|repack]"; exit 1 ;;
+*)	echo "usage: $0 [all|world|iso|repack|relocal|recompress]"; exit 1 ;;
 esac
 log "Done."

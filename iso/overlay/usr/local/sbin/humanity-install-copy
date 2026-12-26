@@ -1,0 +1,38 @@
+#!/bin/sh
+#
+# humanity-install-copy TARGET -- copy the running live system onto the
+# disk that pc-sysinstall has mounted at TARGET.
+#
+# GhostBSD's installer copies with "cpdup / TARGET", which does not cross
+# mount points. On the Humanity OS live medium /etc, /var, /root and /home
+# are memory filesystems and /usr/local is a compressed image, so that copy
+# would miss most of the system. Here the plain ISO tree is copied through a
+# nullfs view of / (which hides the memory filesystems), then /usr/local, and
+# the live-only pieces are taken out again.
+#
+set -eu
+set -o pipefail
+T=${1:?usage: humanity-install-copy TARGET}
+V=/tmp/humanity-cdroot
+
+mkdir -p "$V"
+mount | grep -q " on $V " || mount -t nullfs -o ro / "$V"
+trap 'umount "$V" 2>/dev/null || true' EXIT
+
+echo "Copying the base system"
+(cd "$V" && tar -cf - --exclude ./live --exclude ./conf --exclude ./.rr_moved .) |
+    tar -xpf - -C "$T"
+echo "Copying /usr/local"
+cpdup -i0 -s0 -q /usr/local "$T/usr/local"
+
+# Live medium only: memory filesystems, the compressed-image mount, autologin,
+# password-less sudo and the installer launcher.
+rm -f "$T/etc/diskless" "$T/etc/rc.d/humanity_live"
+rm -f "$T/usr/local/etc/sddm.conf.d/zz-autologin.conf"
+rm -f "$T/usr/local/etc/sudoers.d/humanity-live"
+rm -f "$T/usr/local/share/applications/humanity-install.desktop"
+# The admin user made at first boot is in wheel: sudo with its password.
+echo '%wheel ALL=(ALL:ALL) ALL' > "$T/usr/local/etc/sudoers.d/wheel"
+chmod 440 "$T/usr/local/etc/sudoers.d/wheel"
+sysrc -f "$T/etc/rc.conf" hostname="humanity" zfs_enable="YES" >/dev/null
+echo "Copy finished"

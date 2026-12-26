@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Humanity OS
+Comment=Install Humanity OS on this computer's disk
+Exec=sudo -E install-station
+Icon=system-software-install
+Terminal=false
+Categories=System;
